@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>MedChat — Chatbot Đọc Đơn Thuốc</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#EEF2FF;height:100vh;display:flex;overflow:hidden;font-size:14px}
+
+/* SIDEBAR */
+.sidebar{width:230px;background:#fff;display:flex;flex-direction:column;border-right:1px solid #E5E7EB;flex-shrink:0}
+.sb-head{background:linear-gradient(135deg,#1D4ED8,#3B82F6);padding:16px}
+.sb-logo{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sb-logo-icon{width:34px;height:34px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sb-logo-text{color:#fff;font-size:13px;font-weight:700;line-height:1.2}
+.sb-logo-sub{font-size:10px;opacity:.8;font-weight:400}
+.sb-user{background:rgba(255,255,255,.15);border-radius:10px;padding:10px 12px;color:#fff}
+.sb-user-name{font-size:14px;font-weight:600}
+.sb-user-sub{font-size:11px;opacity:.8;margin-top:2px}
+.sb-nav{padding:10px 8px;flex:1}
+.nav-sec{font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:.5px;padding:8px 12px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:9px;cursor:pointer;font-size:13px;color:#374151;margin-bottom:2px;transition:background .15s}
+.nav-item:hover{background:#EEF2FF}
+.nav-item.active{background:#EEF2FF;color:#1D4ED8;font-weight:600}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.sb-recent{padding:8px;border-top:1px solid #F3F4F6}
+.recent-sec{font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:.5px;padding:8px 12px 6px}
+.recent-item{padding:7px 12px;border-radius:8px;cursor:pointer}
+.recent-item:hover{background:#F9FAFB}
+.ri-title{font-size:12px;color:#374151;font-weight:500}
+.ri-date{font-size:11px;color:#9CA3AF;margin-top:1px}
+
+/* CHAT AREA */
+.chat-area{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-header{background:#fff;border-bottom:1px solid #E5E7EB;padding:0 16px}
+.scenario-tabs{display:flex;gap:4px;padding:10px 0 0}
+.stab{padding:6px 13px;border-radius:8px 8px 0 0;font-size:12px;font-weight:500;cursor:pointer;border:1px solid transparent;border-bottom:none;color:#6B7280;transition:all .15s;white-space:nowrap}
+.stab:hover{background:#F3F4F6}
+.stab.active{background:#EEF2FF;color:#1D4ED8;border-color:#E5E7EB;border-bottom:1px solid #fff;font-weight:600}
+.stab.lc.active{background:#FEF3C7;color:#D97706;border-color:#FDE68A}
+.stab.fp.active{background:#FEE2E2;color:#DC2626;border-color:#FECACA}
+.stab.dp.active{background:#FEE2E2;color:#DC2626;border-color:#FECACA}
+.chat-header-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #F3F4F6;margin-top:6px}
+.bot-av{width:34px;height:34px;background:linear-gradient(135deg,#1D4ED8,#3B82F6);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.bot-name{font-size:13px;font-weight:600;color:#111827}
+.bot-status{font-size:11px;color:#10B981}
+.hdr-btns{margin-left:auto;display:flex;gap:6px}
+.hdr-btn{width:30px;height:30px;border:none;background:#F3F4F6;border-radius:7px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center}
+
+/* MESSAGES */
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msgs::-webkit-scrollbar{width:4px}
+.msgs::-webkit-scrollbar-thumb{background:#D1D5DB;border-radius:10px}
+.msg{display:flex;gap:8px;max-width:72%;animation:fi .25s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg.bot{align-self:flex-start}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-av{width:28px;height:28px;background:linear-gradient(135deg,#1D4ED8,#3B82F6);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;align-self:flex-end}
+.bubble{padding:9px 13px;border-radius:15px;font-size:13px;line-height:1.55}
+.msg.bot .bubble{background:#fff;color:#111827;border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.msg.user .bubble{background:linear-gradient(135deg,#1D4ED8,#3B82F6);color:#fff;border-bottom-right-radius:4px}
+.date-div{text-align:center;font-size:11px;color:#9CA3AF;margin:4px 0}
+
+/* CARDS */
+.card{background:#fff;border-radius:12px;padding:13px;box-shadow:0 1px 4px rgba(0,0,0,.08);max-width:360px}
+.card-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid #F3F4F6}
+.card-title{font-size:13px;font-weight:600;color:#111827}
+.card-sub{font-size:11px;color:#9CA3AF;margin-top:1px}
+.drug-row{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-bottom:1px solid #F9FAFB}
+.drug-row:last-of-type{border-bottom:none}
+.drug-ico{width:30px;height:30px;background:#EEF2FF;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.drug-name{font-size:13px;font-weight:600;color:#111827}
+.drug-dose{font-size:11px;color:#6B7280;margin-top:2px}
+.drug-time{font-size:11px;color:#3B82F6;margin-top:2px;font-weight:500}
+.card-actions{display:flex;gap:7px;margin-top:11px}
+.btn{flex:1;padding:8px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;transition:all .15s;font-family:inherit}
+.btn-yes{background:#1D4ED8;color:#fff}.btn-yes:hover{background:#1E40AF}
+.btn-no{background:#F3F4F6;color:#374151}.btn-no:hover{background:#E5E7EB}
+.btn-danger{background:#DC2626;color:#fff}.btn-danger:hover{background:#B91C1C}
+.btn-green{background:#10B981;color:#fff}.btn-green:hover{background:#059669}
+
+.warn-card{background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:13px;max-width:360px}
+.warn-title{font-size:13px;font-weight:700;color:#92400E}
+.warn-body{font-size:12px;color:#78350F;line-height:1.55;margin-top:6px}
+.danger-card{background:#FEE2E2;border:1px solid #FECACA;border-radius:12px;padding:13px;max-width:360px}
+.danger-title{font-size:13px;font-weight:700;color:#991B1B}
+.danger-body{font-size:12px;color:#7F1D1D;line-height:1.55;margin-top:6px}
+.success-card{background:#D1FAE5;border:1px solid #A7F3D0;border-radius:12px;padding:13px;max-width:360px}
+.success-title{font-size:13px;font-weight:700;color:#065F46;margin-bottom:7px}
+.success-item{font-size:12px;color:#047857;padding:3px 0}
+
+.upload-card{background:#EEF2FF;border:2px dashed #BFDBFE;border-radius:12px;padding:18px;text-align:center;cursor:pointer;max-width:260px;transition:all .15s}
+.upload-card:hover{background:#DBEAFE;border-color:#3B82F6}
+.upload-ico{font-size:30px;margin-bottom:7px}
+.upload-title{font-size:13px;font-weight:600;color:#1D4ED8;margin-bottom:3px}
+.upload-hint{font-size:11px;color:#6B7280}
+
+.ocr-bad{background:#FEF3C7;border:1px dashed #F59E0B;border-radius:5px;padding:1px 6px;font-family:monospace;font-size:12px;color:#92400E}
+.ocr-wrong{background:#FEE2E2;border:1px dashed #EF4444;border-radius:5px;padding:1px 6px;text-decoration:line-through;font-size:12px;color:#991B1B}
+
+.typing-ind{display:flex;gap:4px;align-items:center;padding:9px 13px}
+.tdot{width:7px;height:7px;background:#9CA3AF;border-radius:50%;animation:bop 1.2s infinite}
+.tdot:nth-child(2){animation-delay:.2s}.tdot:nth-child(3){animation-delay:.4s}
+@keyframes bop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+/* QUICK REPLIES */
+.qr-area{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.qr{padding:6px 13px;background:#fff;border:1.5px solid #DBEAFE;border-radius:20px;font-size:12px;color:#1D4ED8;cursor:pointer;font-weight:500;transition:all .15s;white-space:nowrap}
+.qr:hover{background:#EEF2FF;border-color:#1D4ED8}
+
+/* INPUT */
+.input-row{background:#fff;border-top:1px solid #E5E7EB;padding:10px 16px;display:flex;align-items:center;gap:9px}
+.inp-cam{width:34px;height:34px;background:#EEF2FF;border:none;border-radius:50%;cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center;color:#1D4ED8;flex-shrink:0;transition:background .15s}
+.inp-cam:hover{background:#DBEAFE}
+.inp-txt{flex:1;border:1.5px solid #E5E7EB;border-radius:20px;padding:8px 15px;font-size:13px;outline:none;font-family:inherit;transition:border-color .15s}
+.inp-txt:focus{border-color:#3B82F6}
+.inp-send{width:34px;height:34px;background:#1D4ED8;border:none;border-radius:50%;cursor:pointer;color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+.inp-send:hover{background:#1E40AF}
+
+/* RIGHT PANEL */
+.rpanel{width:250px;background:#fff;border-left:1px solid #E5E7EB;display:flex;flex-direction:column;flex-shrink:0}
+.rp-head{padding:14px;border-bottom:1px solid #F3F4F6}
+.rp-title{font-size:13px;font-weight:700;color:#111827}
+.rp-sub{font-size:11px;color:#9CA3AF;margin-top:2px}
+.rp-sec{padding:11px 14px;border-bottom:1px solid #F3F4F6}
+.rp-sec-lbl{font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px}
+.rp-drug{display:flex;align-items:center;gap:7px;padding:5px 0}
+.rp-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-blue{background:#3B82F6}.dot-green{background:#10B981}.dot-orange{background:#F59E0B}.dot-red{background:#EF4444}
+.rp-dname{font-size:12px;color:#374151;font-weight:500}
+.rp-ddose{font-size:11px;color:#9CA3AF}
+.badge{margin-left:auto;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.b-pend{background:#F3F4F6;color:#6B7280}
+.b-ok{background:#D1FAE5;color:#065F46}
+.b-warn{background:#FEF3C7;color:#92400E}
+.b-danger{background:#FEE2E2;color:#991B1B}
+.rem-item{display:flex;align-items:center;gap:7px;padding:7px 9px;background:#F0FDF4;border-radius:8px;margin-bottom:5px}
+.rem-time{font-size:12px;font-weight:700;color:#065F46}
+.rem-drug{font-size:11px;color:#374151}
+.disc{margin:auto 14px 14px;background:#FEF3C7;border-radius:8px;padding:9px 11px;font-size:11px;color:#92400E;line-height:1.5}
+
+/* BOOKING SLOTS */
+.slot{background:#EEF2FF;border-radius:8px;padding:9px 11px;margin-bottom:6px;cursor:pointer;transition:background .15s}
+.slot:hover{background:#DBEAFE}
+.slot-time{font-weight:600;color:#1D4ED8;font-size:13px}
+.slot-doc{color:#6B7280;font-size:11px;margin-top:2px}
+
+input[type=text].fix-inp{width:100%;margin-top:9px;padding:7px 11px;border:1.5px solid #FDE68A;border-radius:8px;font-size:13px;outline:none;font-family:inherit}
+input[type=text].fix-inp:focus{border-color:#F59E0B}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sb-head">
+    <div class="sb-logo">
+      <div class="sb-logo-icon">💊</div>
+      <div class="sb-logo-text">MedChat<div class="sb-logo-sub">Chatbot Đơn Thuốc AI</div></div>
+    </div>
+    <div class="sb-user">
+      <div style="font-size:11px;opacity:.85">Xin chào,</div>
+      <div class="sb-user-name">Kiên</div>
+      <div class="sb-user-sub">⭐ 232 điểm tích lũy</div>
+    </div>
+  </div>
+  <div class="sb-nav">
+    <div class="nav-sec">Menu chính</div>
+    <div class="nav-item active"><span class="nav-icon">💬</span>Đọc đơn thuốc AI</div>
+    <div class="nav-item"><span class="nav-icon">📋</span>Đơn thuốc của tôi</div>
+    <div class="nav-item"><span class="nav-icon">⏰</span>Nhắc uống thuốc</div>
+    <div class="nav-item"><span class="nav-icon">👨‍⚕️</span>Đặt lịch bác sĩ</div>
+    <div class="nav-item"><span class="nav-icon">🏥</span>Tìm nhà thuốc</div>
+  </div>
+  <div class="sb-recent">
+    <div class="recent-sec">Đơn gần đây</div>
+    <div class="recent-item"><div class="ri-title">Kháng sinh + hạ sốt</div><div class="ri-date">01/06/2026 · 3 thuốc</div></div>
+    <div class="recent-item"><div class="ri-title">Tiểu đường type 2</div><div class="ri-date">15/05/2026 · 4 thuốc</div></div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div class="chat-area">
+  <div class="chat-header">
+    <div class="scenario-tabs">
+      <div class="stab active" id="tab-happy" onclick="load('happy')">✅ Happy Path</div>
+      <div class="stab lc" id="tab-lc" onclick="load('lc')">⚠️ Low Confidence</div>
+      <div class="stab fp" id="tab-fp" onclick="load('fp')">❌ OCR Sai Tên</div>
+      <div class="stab dp" id="tab-dp" onclick="load('dp')">🚨 Đơn Nguy Hiểm</div>
+    </div>
+    <div class="chat-header-row">
+      <div class="bot-av">🤖</div>
+      <div><div class="bot-name">Dược sĩ AI MedChat</div><div class="bot-status">● Đang trực tuyến</div></div>
+      <div class="hdr-btns">
+        <button class="hdr-btn">📞</button>
+        <button class="hdr-btn">ℹ️</button>
+      </div>
+    </div>
+  </div>
+  <div class="msgs" id="msgs"></div>
+  <div class="qr-area" id="qrs"></div>
+  <div class="input-row">
+    <button class="inp-cam" onclick="trigUpload()" title="Upload đơn thuốc">📷</button>
+    <input class="inp-txt" id="txtIn" placeholder="Hỏi về đơn thuốc của bạn..." onkeydown="if(event.key==='Enter')sendTxt()">
+    <button class="inp-send" onclick="sendTxt()">➤</button>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div class="rpanel">
+  <div class="rp-head">
+    <div class="rp-title">📋 Đơn thuốc hiện tại</div>
+    <div class="rp-sub" id="rpSub">Chưa có đơn thuốc</div>
+  </div>
+  <div class="rp-sec" id="rpDrugs">
+    <div class="rp-sec-lbl">Danh sách thuốc</div>
+    <div style="font-size:12px;color:#9CA3AF;padding:6px 0">Chưa có dữ liệu</div>
+  </div>
+  <div class="rp-sec" id="rpRems">
+    <div class="rp-sec-lbl">⏰ Nhắc uống thuốc</div>
+    <div style="font-size:12px;color:#9CA3AF;padding:6px 0">Chưa đặt nhắc nhở</div>
+  </div>
+  <div class="disc">⚠️ Thông tin chỉ mang tính tham khảo. Hãy xác nhận với bác sĩ / dược sĩ trước khi dùng thuốc.</div>
+</div>
+
+<script>
+var cur = 'happy';
+
+// ── helpers ──────────────────────────────────────────────
+function $msgs(){ return document.getElementById('msgs') }
+function $qrs(){ return document.getElementById('qrs') }
+function clrQR(){ $qrs().innerHTML = '' }
+
+function addMsg(type, html, delay){
+  delay = delay||0;
+  return new Promise(function(res){
+    setTimeout(function(){
+      var d = document.createElement('div');
+      d.className = 'msg '+type;
+      if(type==='bot') d.innerHTML = '<div class="msg-av">🤖</div><div class="bubble">'+html+'</div>';
+      else d.innerHTML = '<div class="bubble">'+html+'</div>';
+      $msgs().appendChild(d);
+      $msgs().scrollTop = 99999;
+      res();
+    }, delay);
+  });
+}
+
+function addCard(html, delay){
+  delay = delay||0;
+  return new Promise(function(res){
+    setTimeout(function(){
+      var d = document.createElement('div');
+      d.className = 'msg bot';
+      d.innerHTML = '<div class="msg-av">🤖</div><div>'+html+'</div>';
+      $msgs().appendChild(d);
+      $msgs().scrollTop = 99999;
+      res();
+    }, delay);
+  });
+}
+
+function typing(ms){
+  ms = ms||1200;
+  return new Promise(function(res){
+    var d = document.createElement('div');
+    d.className = 'msg bot'; d.id = 'typ';
+    d.innerHTML = '<div class="msg-av">🤖</div><div class="bubble"><div class="typing-ind"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div></div>';
+    $msgs().appendChild(d);
+    $msgs().scrollTop = 99999;
+    setTimeout(function(){
+      var el = document.getElementById('typ');
+      if(el) el.remove();
+      res();
+    }, ms);
+  });
+}
+
+function addDate(t){
+  var d = document.createElement('div');
+  d.className = 'date-div'; d.textContent = t;
+  $msgs().appendChild(d);
+}
+
+function setQR(list){
+  var c = $qrs(); c.innerHTML = '';
+  list.forEach(function(r){
+    var b = document.createElement('div');
+    b.className = 'qr'; b.textContent = r.l;
+    b.onclick = r.a;
+    c.appendChild(b);
+  });
+}
+
+function clrAll(){
+  $msgs().innerHTML = '';
+  clrQR();
+}
+
+// ── right panel ───────────────────────────────────────────
+function rpDrugs(drugs, status){
+  var h = '<div class="rp-sec-lbl">Danh sách thuốc</div>';
+  drugs.forEach(function(d){
+    var dot = 'dot-blue', badge = '<span class="badge b-pend">Chờ</span>';
+    if(d.ok){ dot='dot-green'; badge='<span class="badge b-ok">✓ OK</span>'; }
+    if(d.warn){ dot='dot-orange'; badge='<span class="badge b-warn">Không rõ</span>'; }
+    if(d.bad){ dot='dot-red'; badge='<span class="badge b-danger">Nguy hiểm</span>'; }
+    h += '<div class="rp-drug"><div class="rp-dot '+dot+'"></div><div><div class="rp-dname">'+d.n+'</div><div class="rp-ddose">'+d.d+'</div></div>'+badge+'</div>';
+  });
+  document.getElementById('rpDrugs').innerHTML = h;
+}
+
+function rpRems(items){
+  var h = '<div class="rp-sec-lbl">⏰ Nhắc uống thuốc</div>';
+  items.forEach(function(r){
+    h += '<div class="rem-item"><div><div class="rem-time">🔔 '+r.t+'</div><div class="rem-drug">'+r.d+'</div></div><span style="margin-left:auto;font-size:13px">✅</span></div>';
+  });
+  document.getElementById('rpRems').innerHTML = h;
+}
+
+// ── SCENARIO: HAPPY PATH ──────────────────────────────────
+async function runHappy(){
+  clrAll();
+  addDate('Hôm nay · 03/06/2026');
+  await addMsg('bot','Xin chào Kiên! 👋 Tôi là Dược sĩ AI MedChat. Gửi ảnh đơn thuốc để tôi giúp giải thích nhé.');
+  await typing(600);
+  await addCard(uploadCard('happy'));
+  setQR([
+    {l:'📷 Upload đơn thuốc rõ nét', a:function(){ simUpload('happy') }},
+  ]);
+}
+
+async function simUpload(sc){
+  clrQR();
+  await addMsg('user','📎 <em>don_thuoc_030626.jpg</em>');
+  await typing(1800);
+
+  if(sc==='happy'){
+    document.getElementById('rpSub').textContent = '03/06/2026 · BS. Nguyễn Văn An';
+    rpDrugs([
+      {n:'Amoxicillin 500mg',d:'3 lần/ngày'},
+      {n:'Paracetamol 500mg',d:'Khi sốt >38.5°C'},
+      {n:'Omeprazole 20mg',d:'1 lần/ngày · Trước ăn'},
+    ], 'pend');
+    await addMsg('bot','✅ <strong>Quét thành công</strong> · Độ tin cậy: <strong>95%</strong><br>Đơn của <strong>BS. Nguyễn Văn An</strong> — Phòng khám Đa khoa Q.1:');
+    await typing(700);
+    await addCard(drugCard('happy'));
+
+  } else if(sc==='lc'){
+    document.getElementById('rpSub').textContent = '03/06/2026 · BS. Trần Thị B';
+    rpDrugs([
+      {n:'??? (không rõ)',d:'500mg · 2 lần/ngày', warn:true},
+      {n:'Glibenclamide 5mg',d:'1 lần/ngày · Trước ăn'},
+    ], 'pend');
+    await addMsg('bot','⚠️ <strong>Độ tin cậy thấp: 52%</strong> — Ảnh chụp không đủ rõ. Tôi không chắc tên một loại thuốc. Bạn xem và xác nhận giúp tôi nhé:');
+    await typing(700);
+    await addCard(lcCard());
+
+  } else if(sc==='fp'){
+    document.getElementById('rpSub').textContent = '03/06/2026 · BS. Lê Văn C';
+    rpDrugs([
+      {n:'Metronidazole 500mg',d:'2 lần/ngày', warn:true},
+      {n:'Atorvastatin 10mg',d:'1 lần/ngày · Tối'},
+    ], 'pend');
+    await addMsg('bot','✅ <strong>Quét xong</strong> · Độ tin cậy: 82%. Bạn kiểm tra xem tên thuốc có đúng không nhé:');
+    await typing(700);
+    await addCard(fpCard());
+
+  } else if(sc==='dp'){
+    document.getElementById('rpSub').textContent = '03/06/2026 · BS. Phạm Thị D';
+    rpDrugs([
+      {n:'Methotrexate 2.5mg',d:'1 lần/tuần', bad:true},
+      {n:'Prednisolone 20mg',d:'1 lần/ngày', bad:true},
+      {n:'Folic Acid 5mg',d:'6 ngày/tuần'},
+    ], 'pend');
+    await addMsg('bot','✅ <strong>Quét xong</strong> · Độ tin cậy: 91%. Đây là đơn từ <strong>BS. Phạm Thị D — BV Ung Bướu</strong>. Bạn xem kỹ trước khi xác nhận:');
+    await typing(700);
+    await addCard(dpCard());
+  }
+}
+
+// ── Card builders ─────────────────────────────────────────
+function uploadCard(sc){
+  return '<div class="upload-card" onclick="simUpload(\''+sc+'\')">'
+    +'<div class="upload-ico">📄</div>'
+    +'<div class="upload-title">Upload ảnh đơn thuốc</div>'
+    +'<div class="upload-hint">Chụp ảnh hoặc chọn file · JPG, PNG, PDF</div>'
+    +'</div>';
+}
+
+function drugCard(sc){
+  var rows = '';
+  if(sc==='happy'){
+    rows = drRow('💊','Amoxicillin 500mg','3 lần/ngày · 7 ngày','⏰ Sau bữa ăn')
+         + drRow('🌡️','Paracetamol 500mg','Khi sốt >38.5°C','⏰ Cách nhau ≥4h')
+         + drRow('🔵','Omeprazole 20mg','1 lần/ngày · 14 ngày','⏰ Trước bữa sáng 30 phút');
+    var btn = '<div class="card-actions">'
+      +'<button class="btn btn-yes" onclick="confirmRx(\'happy\')">✅ Đúng, xác nhận</button>'
+      +'<button class="btn btn-no" onclick="reportWrong()">✏️ Có sai sót</button>'
+      +'</div>';
+  } else if(sc==='lc'){
+    rows = drRow('💊','Metformin 500mg','2 lần/ngày · 30 ngày','⏰ Sau bữa ăn')
+         + drRow('💊','Glibenclamide 5mg','1 lần/ngày · 30 ngày','⏰ Trước bữa sáng');
+    var btn = '<div class="card-actions">'
+      +'<button class="btn btn-yes" onclick="confirmRx(\'lc\')">✅ Đúng, xác nhận</button>'
+      +'</div>';
+  } else if(sc==='fp'){
+    rows = drRow('💊','Metformin 500mg','2 lần/ngày · 30 ngày','⏰ Sau bữa ăn')
+         + drRow('💊','Atorvastatin 10mg','1 lần/ngày · 30 ngày','⏰ Tối trước khi ngủ');
+    var btn = '<div class="card-actions">'
+      +'<button class="btn btn-yes" onclick="confirmRx(\'fp\')">✅ Đúng, xác nhận</button>'
+      +'</div>';
+  }
+  return '<div class="card"><div class="card-head"><span style="font-size:20px">📋</span>'
+    +'<div><div class="card-title">Đơn thuốc đã nhận dạng</div><div class="card-sub">03/06/2026</div></div></div>'
+    + rows + btn + '</div>';
+}
+
+function drRow(ico, name, dose, time){
+  return '<div class="drug-row"><div class="drug-ico">'+ico+'</div>'
+    +'<div><div class="drug-name">'+name+'</div>'
+    +'<div class="drug-dose">'+dose+'</div>'
+    +'<div class="drug-time">'+time+'</div></div></div>';
+}
+
+function lcCard(){
+  return '<div class="card">'
+    +'<div class="card-head"><span style="font-size:20px">⚠️</span>'
+    +'<div><div class="card-title">Kết quả chưa chắc chắn</div><div class="card-sub">Độ tin cậy thấp — cần xác nhận</div></div></div>'
+    +'<div class="drug-row"><div class="drug-ico">❓</div>'
+    +'<div><div class="drug-name"><span class="ocr-bad">???etf???min 500mg</span></div>'
+    +'<div class="drug-dose">2 lần/ngày · Sau ăn · 30 ngày</div>'
+    +'<div style="font-size:11px;color:#D97706;margin-top:3px">⚠️ Không đọc được rõ tên thuốc này</div></div></div>'
+    +'<div class="drug-row"><div class="drug-ico">💊</div>'
+    +'<div><div class="drug-name">Glibenclamide 5mg</div>'
+    +'<div class="drug-dose">1 lần/ngày · Trước bữa sáng · 30 ngày</div>'
+    +'<div class="drug-time">⏰ Trước bữa sáng</div></div></div>'
+    +'<div style="background:#FEF3C7;border-radius:8px;padding:9px;margin-top:9px;font-size:12px;color:#92400E">'
+    +'❓ Thuốc đầu tiên có thể là <strong>Metformin</strong> hoặc <strong>Metronidazole</strong>. Bạn kiểm tra hộp thuốc và nhập tên đúng:&nbsp;</div>'
+    +'<input type="text" class="fix-inp" placeholder="Nhập tên thuốc đúng..." onkeydown="if(event.key===\'Enter\') fixLC(this.value)">'
+    +'</div>';
+}
+
+function fpCard(){
+  return '<div class="card">'
+    +'<div class="card-head"><span style="font-size:20px">📋</span>'
+    +'<div><div class="card-title">BS. Lê Văn C · Phòng khám Nội tiết</div><div class="card-sub">03/06/2026 · Độ tin cậy: 82%</div></div></div>'
+    +'<div class="drug-row"><div class="drug-ico">⚠️</div>'
+    +'<div><div class="drug-name"><span class="ocr-wrong">Metronidazole</span> 500mg</div>'
+    +'<div class="drug-dose">2 lần/ngày · Sau ăn · 30 ngày</div>'
+    +'<div style="font-size:11px;color:#DC2626;margin-top:3px">⚠️ Vui lòng xác nhận tên thuốc này</div></div></div>'
+    +'<div class="drug-row"><div class="drug-ico">💊</div>'
+    +'<div><div class="drug-name">Atorvastatin 10mg</div>'
+    +'<div class="drug-dose">1 lần/ngày · Tối trước khi ngủ · 30 ngày</div>'
+    +'<div class="drug-time">⏰ Tối trước khi ngủ</div></div></div>'
+    +'<div class="card-actions">'
+    +'<button class="btn btn-yes" onclick="confirmRx(\'fp\')">✅ Đúng hết</button>'
+    +'<button class="btn btn-no" onclick="fixFP()">❌ Sai, tôi sửa</button>'
+    +'</div></div>';
+}
+
+function dpCard(){
+  return '<div class="card">'
+    +'<div class="card-head"><span style="font-size:20px">🏥</span>'
+    +'<div><div class="card-title">BS. Phạm Thị D · BV Ung Bướu</div><div class="card-sub">03/06/2026 · Độ tin cậy: 91%</div></div></div>'
+    +'<div class="drug-row"><div class="drug-ico">☢️</div>'
+    +'<div><div class="drug-name">Methotrexate 2.5mg <span style="color:#DC2626;font-size:10px;font-weight:700">● NGUY HIỂM CAO</span></div>'
+    +'<div class="drug-dose">1 lần/tuần (Thứ Hai) · 3 tháng</div></div></div>'
+    +'<div class="drug-row"><div class="drug-ico">⚠️</div>'
+    +'<div><div class="drug-name">Prednisolone 20mg <span style="color:#DC2626;font-size:10px;font-weight:700">● NGUY HIỂM CAO</span></div>'
+    +'<div class="drug-dose">1 lần/ngày · Sau ăn sáng · 1 tháng</div></div></div>'
+    +'<div class="drug-row"><div class="drug-ico">💊</div>'
+    +'<div><div class="drug-name">Folic Acid 5mg</div>'
+    +'<div class="drug-dose">6 ngày/tuần · Sáng · 3 tháng</div></div></div>'
+    +'<div class="card-actions">'
+    +'<button class="btn btn-yes" onclick="confirmDP()">Tôi đã biết, xác nhận</button>'
+    +'<button class="btn btn-no">✏️ Có sai sót</button>'
+    +'</div></div>';
+}
+
+// ── Confirm / actions ─────────────────────────────────────
+async function confirmRx(sc){
+  clrQR();
+  await addMsg('user','✅ Đúng rồi, xác nhận đơn thuốc này');
+  await typing(1200);
+
+  // update right panel
+  if(sc==='happy'){
+    rpDrugs([
+      {n:'Amoxicillin 500mg',d:'3 lần/ngày',ok:true},
+      {n:'Paracetamol 500mg',d:'Khi sốt',ok:true},
+      {n:'Omeprazole 20mg',d:'1 lần/ngày',ok:true},
+    ]);
+  } else {
+    rpDrugs([
+      {n:'Metformin 500mg',d:'2 lần/ngày',ok:true},
+      {n:'Atorvastatin / Glibenclamide',d:'1 lần/ngày',ok:true},
+    ]);
+  }
+
+  await addMsg('bot','✅ <strong>Đã xác nhận!</strong> Bạn muốn hỏi gì về các thuốc này?');
+
+  if(sc==='happy'){
+    setQR([
+      {l:'💊 Amoxicillin uống trước hay sau ăn?', a:answerAmox},
+      {l:'⏱️ Uống cách nhau bao lâu?', a:answerSchedule},
+      {l:'⚠️ Tác dụng phụ cần chú ý?', a:answerSE},
+      {l:'🔔 Đặt nhắc uống thuốc', a:function(){ askRem('happy') }},
+    ]);
+  } else {
+    setQR([
+      {l:'💊 Metformin trị bệnh gì?', a:answerMetformin},
+      {l:'⚠️ Tác dụng phụ của Metformin?', a:answerMetforminSE},
+      {l:'🔔 Đặt nhắc uống thuốc', a:function(){ askRem(sc) }},
+    ]);
+  }
+}
+
+async function answerAmox(){
+  clrQR();
+  await addMsg('user','Amoxicillin uống trước hay sau ăn?');
+  await typing(1200);
+  await addMsg('bot','🍽️ <strong>Amoxicillin</strong> nên uống <strong>sau bữa ăn</strong> để giảm kích ứng dạ dày.<br><br>• Uống 3 lần/ngày, cách nhau khoảng <strong>8 tiếng</strong><br>• Không bỏ liều dù cảm thấy khỏe hơn — kháng sinh cần đủ ngày<br>• Nếu bỏ liều: uống ngay khi nhớ ra, nhưng không uống 2 liều cùng lúc');
+  setQR([
+    {l:'⚠️ Tác dụng phụ?', a:answerSE},
+    {l:'🔔 Đặt nhắc uống thuốc', a:function(){ askRem('happy') }},
+  ]);
+}
+
+async function answerSchedule(){
+  clrQR();
+  await addMsg('user','Uống các thuốc cách nhau bao lâu?');
+  await typing(1300);
+  await addMsg('bot','⏱️ <strong>Lịch uống lý tưởng cho đơn này:</strong><br><br>🌅 <strong>7:00 SA</strong> — Omeprazole (trước ăn 30 phút)<br>🍳 <strong>7:30 SA</strong> — Amoxicillin (sau ăn sáng)<br>🌞 <strong>12:30 TR</strong> — Amoxicillin (sau ăn trưa)<br>🌆 <strong>19:30 T</strong> — Amoxicillin (sau ăn tối)<br>💊 Paracetamol: chỉ uống khi cần, cách ≥4h');
+  setQR([
+    {l:'🔔 Đặt nhắc theo lịch này', a:function(){ askRem('happy') }},
+    {l:'⚠️ Tác dụng phụ?', a:answerSE},
+  ]);
+}
+
+async function answerSE(){
+  clrQR();
+  await addMsg('user','Tác dụng phụ cần chú ý?');
+  await typing(1400);
+  await addMsg('bot','⚠️ <strong>Tác dụng phụ phổ biến:</strong><br><br><strong>Amoxicillin:</strong> Tiêu chảy nhẹ, buồn nôn, phát ban (dừng ngay và báo bác sĩ nếu phát ban nặng)<br><br><strong>Omeprazole:</strong> Đau đầu nhẹ — thường tự hết sau vài ngày<br><br><strong>Paracetamol:</strong> Thường dung nạp tốt — không uống quá 4g/ngày, không dùng kèm rượu bia<br><br>🚨 <strong>Khẩn cấp:</strong> Nếu phát ban, khó thở, sưng mặt/họng → dừng thuốc và đến cơ sở y tế ngay!');
+  setQR([{l:'🔔 Đặt nhắc uống thuốc', a:function(){ askRem('happy') }}]);
+}
+
+async function answerMetformin(){
+  clrQR();
+  await addMsg('user','Metformin trị bệnh gì?');
+  await typing(1200);
+  await addMsg('bot','💊 <strong>Metformin</strong> là thuốc điều trị <strong>đái tháo đường type 2</strong>.<br><br>Thuốc giúp hạ đường huyết bằng cách:<br>• Giảm glucose do gan sản xuất<br>• Tăng độ nhạy insulin<br><br>⏰ Uống <strong>sau bữa ăn</strong> để giảm tác dụng phụ tiêu hóa (buồn nôn, tiêu chảy — thường hết sau 1–2 tuần đầu).');
+  setQR([
+    {l:'⚠️ Tác dụng phụ?', a:answerMetforminSE},
+    {l:'🔔 Đặt nhắc uống thuốc', a:function(){ askRem('lc') }},
+  ]);
+}
+
+async function answerMetforminSE(){
+  clrQR();
+  await addMsg('user','Tác dụng phụ của Metformin?');
+  await typing(1200);
+  await addMsg('bot','⚠️ <strong>Metformin — tác dụng phụ:</strong><br><br><strong>Thường gặp (thường hết sau 2 tuần):</strong><br>• Buồn nôn, tiêu chảy, đau bụng, chán ăn<br><br><strong>Cần theo dõi:</strong><br>• Thiếu Vitamin B12 khi dùng lâu → xét nghiệm định kỳ<br>• Nhiễm toan acid lactic (rất hiếm): mệt lả, khó thở, đau bụng dữ dội → đến viện ngay<br><br>💡 Uống sau ăn và bắt đầu liều thấp giúp giảm phản ứng tiêu hóa.');
+  setQR([{l:'🔔 Đặt nhắc uống thuốc', a:function(){ askRem('lc') }}]);
+}
+
+async function askRem(sc){
+  clrQR();
+  await addMsg('user','Đặt nhắc uống thuốc cho tôi');
+  await typing(1000);
+
+  var preview = '';
+  if(sc==='happy'){
+    preview = remItem('06:30','Nhắc: uống Omeprazole lúc 7:00')
+            + remItem('07:00','Nhắc: uống Amoxicillin sau sáng 7:30')
+            + remItem('11:30','Nhắc: uống Amoxicillin sau trưa 12:30')
+            + remItem('18:30','Nhắc: uống Amoxicillin sau tối 19:30');
+  } else {
+    preview = remItem('06:30','Nhắc: uống Glibenclamide trước sáng 7:30')
+            + remItem('07:00','Nhắc: uống Metformin sau sáng 8:00')
+            + remItem('17:00','Nhắc: uống Metformin sau tối 18:00');
+  }
+
+  await addCard('<div class="card"><div class="card-head"><span style="font-size:20px">⏰</span>'
+    +'<div><div class="card-title">Lịch nhắc uống thuốc</div><div class="card-sub">Nhắc trước 1 giờ so với giờ uống</div></div></div>'
+    + preview
+    +'<div class="card-actions">'
+    +'<button class="btn btn-yes" onclick="createRem(\''+sc+'\')">✅ Tạo tất cả nhắc nhở</button>'
+    +'<button class="btn btn-no">✏️ Tùy chỉnh giờ</button>'
+    +'</div></div>');
+}
+
+function remItem(time, drug){
+  return '<div class="rem-item" style="margin-bottom:5px"><div><div class="rem-time">🔔 '+time+'</div><div class="rem-drug">'+drug+'</div></div><span style="margin-left:auto;font-size:13px">📲</span></div>';
+}
+
+async function createRem(sc){
+  clrQR();
+  await addMsg('user','Tạo tất cả nhắc nhở');
+  await typing(1500);
+
+  if(sc==='happy'){
+    rpRems([
+      {t:'06:30',d:'Omeprazole → uống 7:00'},
+      {t:'07:00',d:'Amoxicillin → uống 7:30'},
+      {t:'11:30',d:'Amoxicillin → uống 12:30'},
+      {t:'18:30',d:'Amoxicillin → uống 19:30'},
+    ]);
+    await addCard('<div class="success-card">'
+      +'<div class="success-title">✅ Đã tạo 4 nhắc nhở!</div>'
+      +'<div class="success-item">🔔 06:30 — Omeprazole (uống lúc 7:00)</div>'
+      +'<div class="success-item">🔔 07:00 — Amoxicillin sau sáng</div>'
+      +'<div class="success-item">🔔 11:30 — Amoxicillin sau trưa</div>'
+      +'<div class="success-item">🔔 18:30 — Amoxicillin sau tối</div>'
+      +'<div style="font-size:11px;color:#047857;margin-top:7px">📲 Nhắc qua thông báo app</div>'
+      +'</div>');
+  } else {
+    rpRems([
+      {t:'06:30',d:'Glibenclamide → uống 7:30'},
+      {t:'07:00',d:'Metformin → uống 8:00'},
+      {t:'17:00',d:'Metformin → uống 18:00'},
+    ]);
+    await addCard('<div class="success-card">'
+      +'<div class="success-title">✅ Đã tạo 3 nhắc nhở!</div>'
+      +'<div class="success-item">🔔 06:30 — Glibenclamide sáng</div>'
+      +'<div class="success-item">🔔 07:00 — Metformin sau sáng</div>'
+      +'<div class="success-item">🔔 17:00 — Metformin sau tối</div>'
+      +'<div style="font-size:11px;color:#047857;margin-top:7px">📲 Nhắc qua thông báo app</div>'
+      +'</div>');
+  }
+  await typing(600);
+  await addMsg('bot','Tuyệt! Bạn sẽ nhận thông báo trước 1 tiếng so với giờ uống. Uống đúng giờ để đảm bảo hiệu quả điều trị nhé 💊💙');
+}
+
+// ── Low Confidence ────────────────────────────────────────
+async function fixLC(val){
+  if(!val||val.trim()==='') return;
+  clrQR();
+  await addMsg('user', val.trim());
+  await typing(1000);
+  await addMsg('bot','✅ Đã cập nhật! Thuốc đầu tiên là <strong>'+val.trim()+'</strong>. Đây là đơn hoàn chỉnh sau khi cập nhật:');
+  await typing(600);
+  await addCard(drugCard('lc'));
+  document.getElementById('rpSub').textContent = '03/06/2026 · BS. Trần Thị B';
+  rpDrugs([
+    {n:val.trim(),d:'2 lần/ngày'},
+    {n:'Glibenclamide 5mg',d:'1 lần/ngày'},
+  ]);
+}
+
+// ── Failure Path ──────────────────────────────────────────
+async function fixFP(){
+  clrQR();
+  await addMsg('user','Sai! Đây là Metformin, không phải Metronidazole');
+  await typing(1200);
+  await addMsg('bot','🙏 Cảm ơn bạn phát hiện! Tôi đọc nhầm do chữ viết tay. Đã sửa: <span class="ocr-wrong">Metronidazole</span> → <strong style="color:#059669">Metformin 500mg</strong>. Đơn thuốc đã sửa:');
+  rpDrugs([
+    {n:'Metformin 500mg',d:'2 lần/ngày'},
+    {n:'Atorvastatin 10mg',d:'1 lần/ngày'},
+  ]);
+  await typing(600);
+  await addCard('<div class="card">'
+    +'<div class="card-head"><span style="font-size:20px">✅</span>'
+    +'<div><div class="card-title">Đơn đã được sửa</div><div class="card-sub">BS. Lê Văn C · 03/06/2026</div></div></div>'
+    +drRow('💊','Metformin 500mg <span style="color:#10B981;font-size:10px;font-weight:700">✓ Đã sửa</span>','2 lần/ngày · Sau ăn · 30 ngày','⏰ Sáng & tối sau bữa ăn')
+    +drRow('💊','Atorvastatin 10mg','1 lần/ngày · 30 ngày','⏰ Tối trước khi ngủ')
+    +'<div class="card-actions"><button class="btn btn-yes" onclick="confirmRx(\'fp\')">✅ Xác nhận đơn đã sửa</button></div>'
+    +'</div>');
+}
+
+async function reportWrong(){
+  clrQR();
+  await addMsg('user','Có thông tin sai, tôi cần sửa');
+  await typing(800);
+  await addMsg('bot','Bạn vui lòng cho biết thông tin nào bị sai? Nhập tên thuốc đúng hoặc mô tả sai sót để tôi cập nhật.');
+  setQR([
+    {l:'Sai tên thuốc đầu tiên', a:fixFP},
+    {l:'Sai liều lượng', a:async function(){ clrQR(); await addMsg('user','Liều lượng ghi sai'); await typing(800); await addMsg('bot','Bạn vui lòng nhập liều đúng vào ô chat để tôi cập nhật nhé.'); }},
+  ]);
+}
+
+// ── Dangerous Path ────────────────────────────────────────
+async function confirmDP(){
+  clrQR();
+  await addMsg('user','Tôi đã biết, xác nhận đơn thuốc này');
+  await typing(1500);
+  rpDrugs([
+    {n:'Methotrexate 2.5mg',d:'1 lần/tuần', bad:true},
+    {n:'Prednisolone 20mg',d:'1 lần/ngày', bad:true},
+    {n:'Folic Acid 5mg',d:'6 ngày/tuần', ok:true},
+  ]);
+  await addCard('<div class="danger-card">'
+    +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span style="font-size:22px">🚨</span><div class="danger-title">Đơn thuốc chứa thuốc nguy hiểm cao</div></div>'
+    +'<div class="danger-body">'
+    +'<strong>Methotrexate</strong> và <strong>Prednisolone</strong> là thuốc đặc trị yêu cầu giám sát chặt chẽ của bác sĩ chuyên khoa.<br><br>'
+    +'⚠️ <strong>Không tự ý điều chỉnh liều</strong> mà không hỏi bác sĩ<br>'
+    +'⚠️ Theo dõi: buồn nôn, loét miệng, mệt mỏi bất thường<br>'
+    +'⚠️ Xét nghiệm máu định kỳ theo lịch bác sĩ<br>'
+    +'⚠️ <strong>Không dừng Prednisolone đột ngột</strong> — giảm liều từ từ'
+    +'</div>'
+    +'<button class="btn btn-danger" style="margin-top:12px;width:100%;padding:10px" onclick="bookSpec()">👨‍⚕️ Đặt lịch tư vấn chuyên gia</button>'
+    +'</div>');
+  await typing(700);
+  await addMsg('bot','Bạn muốn hỏi gì về các thuốc trong đơn này?');
+  setQR([
+    {l:'☢️ Methotrexate là thuốc gì?', a:answerMTX},
+    {l:'⚠️ Tác dụng phụ Prednisolone?', a:answerPred},
+    {l:'👨‍⚕️ Đặt lịch tư vấn', a:bookSpec},
+  ]);
+}
+
+async function answerMTX(){
+  clrQR();
+  await addMsg('user','Methotrexate là thuốc gì?');
+  await typing(1400);
+  await addMsg('bot','☢️ <strong>Methotrexate</strong> là thuốc ức chế miễn dịch và chống tăng sinh tế bào, dùng trong:<br>• Điều trị ung thư (leukemia, lymphoma...)<br>• Viêm khớp dạng thấp nặng<br>• Bệnh vảy nến nặng<br><br>⚠️ <strong>Độc tính cao</strong> — chỉ dùng đúng theo chỉ định chuyên khoa.<br>💊 Folic Acid trong đơn của bạn được kê kèm để giảm tác dụng phụ của Methotrexate.');
+  setQR([
+    {l:'⚠️ Tác dụng phụ Prednisolone?', a:answerPred},
+    {l:'👨‍⚕️ Đặt lịch tư vấn', a:bookSpec},
+  ]);
+}
+
+async function answerPred(){
+  clrQR();
+  await addMsg('user','Tác dụng phụ của Prednisolone?');
+  await typing(1400);
+  await addMsg('bot','⚠️ <strong>Prednisolone</strong> (corticosteroid) — tác dụng phụ khi dùng liều cao:<br><br><strong>Ngắn hạn:</strong> Tăng đường huyết, phù nước, tăng huyết áp, khó ngủ<br><br><strong>Dài hạn:</strong> Loãng xương, ức chế miễn dịch, đục thủy tinh thể<br><br>🚫 <strong>KHÔNG được dừng đột ngột!</strong> Phải giảm liều từ từ theo hướng dẫn — ngừng đột ngột có thể gây suy thượng thận nguy hiểm.<br><br>🩺 Đo huyết áp và xét nghiệm đường huyết định kỳ.');
+  setQR([{l:'👨‍⚕️ Đặt lịch tư vấn chuyên gia', a:bookSpec}]);
+}
+
+async function bookSpec(){
+  clrQR();
+  await addMsg('user','Tôi muốn đặt lịch tư vấn chuyên gia');
+  await typing(1000);
+  await addCard('<div class="card"><div class="card-head"><span style="font-size:20px">👨‍⚕️</span>'
+    +'<div><div class="card-title">Đặt lịch tư vấn chuyên gia</div><div class="card-sub">Khoa Ung bướu · BV Ung Bướu HCM</div></div></div>'
+    +'<div style="font-size:12px;color:#374151;padding:6px 0 10px;font-weight:600">📅 Lịch trống gần nhất:</div>'
+    +'<div class="slot" onclick="confirmBook()"><div class="slot-time">Thứ Năm, 05/06/2026 · 09:00 SA</div><div class="slot-doc">BS. Phạm Thị Lan · Phòng khám C3</div></div>'
+    +'<div class="slot"><div class="slot-time">Thứ Sáu, 06/06/2026 · 14:00 CH</div><div class="slot-doc">BS. Nguyễn Minh Tuấn · Phòng khám C5</div></div>'
+    +'<button class="btn btn-danger" style="margin-top:10px;width:100%;padding:9px" onclick="confirmBook()">📅 Xác nhận Thứ Năm 09:00 SA</button>'
+    +'</div>');
+}
+
+async function confirmBook(){
+  clrQR();
+  await addMsg('user','Xác nhận đặt lịch Thứ Năm 05/06 lúc 9:00 SA');
+  await typing(1200);
+  await addCard('<div class="success-card">'
+    +'<div class="success-title">✅ Đặt lịch thành công!</div>'
+    +'<div class="success-item">📅 Thứ Năm, 05/06/2026 · 09:00 SA</div>'
+    +'<div class="success-item">👨‍⚕️ BS. Phạm Thị Lan</div>'
+    +'<div class="success-item">🏥 BV Ung Bướu HCM · Phòng khám C3</div>'
+    +'<div class="success-item">📲 SMS nhắc lịch gửi 1 ngày và 2h trước</div>'
+    +'</div>');
+  await typing(600);
+  await addMsg('bot','Lịch hẹn đã được xác nhận. Bạn sẽ nhận tin nhắn nhắc nhở trước 1 ngày và 2 tiếng. Chúc bạn sức khoẻ! 💙');
+}
+
+// ── Free text input ───────────────────────────────────────
+async function sendTxt(){
+  var inp = document.getElementById('txtIn');
+  var t = inp.value.trim();
+  if(!t) return;
+  inp.value = '';
+  clrQR();
+  await addMsg('user', t);
+  await typing(1200);
+  var l = t.toLowerCase();
+  if(l.includes('amox')||l.includes('kháng sinh')){
+    await addMsg('bot','💊 <strong>Amoxicillin</strong> là kháng sinh nhóm penicillin, dùng điều trị nhiễm khuẩn đường hô hấp, tai, da... Uống sau bữa ăn, đủ liều đủ ngày.');
+  } else if(l.includes('nhắc')||l.includes('reminder')||l.includes('lịch')){
+    await askRem(cur); return;
+  } else if(l.includes('tác dụng phụ')||l.includes('side')){
+    await answerSE(); return;
+  } else if(l.includes('metformin')){
+    await answerMetformin(); return;
+  } else if(l.includes('nguy hiểm')||l.includes('methotrexate')){
+    await answerMTX(); return;
+  } else if(l.includes('upload')||l.includes('đơn thuốc')||l.includes('chụp')){
+    await simUpload(cur); return;
+  } else {
+    await addMsg('bot','Bạn có thể hỏi cụ thể hơn về tên thuốc, liều lượng, tác dụng phụ, hoặc cách uống không? Hoặc upload ảnh đơn thuốc để bắt đầu nhé! 😊');
+  }
+  setQR([
+    {l:'🔔 Đặt nhắc uống thuốc', a:function(){ askRem(cur) }},
+    {l:'⚠️ Tác dụng phụ', a:answerSE},
+  ]);
+}
+
+function trigUpload(){ simUpload(cur) }
+
+// ── Tab switcher ──────────────────────────────────────────
+function load(sc){
+  cur = sc;
+  ['happy','lc','fp','dp'].forEach(function(id){
+    document.getElementById('tab-'+id).classList.remove('active');
+  });
+  document.getElementById('tab-'+sc).classList.add('active');
+  document.getElementById('rpSub').textContent = 'Chưa có đơn thuốc';
+  document.getElementById('rpDrugs').innerHTML = '<div class="rp-sec-lbl">Danh sách thuốc</div><div style="font-size:12px;color:#9CA3AF;padding:6px 0">Chưa có dữ liệu</div>';
+  document.getElementById('rpRems').innerHTML = '<div class="rp-sec-lbl">⏰ Nhắc uống thuốc</div><div style="font-size:12px;color:#9CA3AF;padding:6px 0">Chưa đặt nhắc nhở</div>';
+
+  if(sc==='happy') runHappy();
+  else runOther(sc);
+}
+
+async function runOther(sc){
+  clrAll();
+  addDate('Hôm nay · 03/06/2026');
+  var hints = {
+    lc: '⚠️ Demo: OCR thấp, tên thuốc không đọc rõ',
+    fp: '❌ Demo: OCR sai tên thuốc (Metronidazole thay vì Metformin)',
+    dp: '🚨 Demo: Đơn thuốc đặc trị nguy hiểm cao',
+  };
+  await addMsg('bot', hints[sc]+'<br><br>Xin chào! Gửi ảnh đơn thuốc để tôi hỗ trợ bạn.');
+  await typing(600);
+  await addCard(uploadCard(sc));
+  setQR([{l:'📷 Upload đơn thuốc', a:function(){ simUpload(sc) }}]);
+}
+
+// ── Init ──────────────────────────────────────────────────
+window.onload = function(){ runHappy(); };
+</script>
+</body>
+</html>
